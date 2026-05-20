@@ -1,0 +1,344 @@
+# =========================================================
+# APPLIED MATHEMATICS LAB PRACTICALS
+# =========================================================
+
+import numpy as np
+import matplotlib.pyplot as plt
+from scipy.stats import binom, norm, t, f
+from scipy import stats
+from sklearn.linear_model import LinearRegression
+from sklearn.datasets import load_diabetes
+from sklearn.metrics import r2_score, mean_squared_error
+
+# =========================================================
+# PRACTICAL 1A : MATRIX OPERATIONS
+# =========================================================
+
+print("\n========== PRACTICAL 1A ==========\n")
+
+A = np.array([[1, 2], [3, 4]])
+B = np.array([[5, 6], [7, 8]])
+scalar = 3
+
+print("Matrix Addition:")
+print(A + B)
+
+print("\nScalar Multiplication:")
+print(scalar * A)
+
+print("\nMatrix Multiplication:")
+print(A @ B)
+
+print("\nTranspose of A:")
+print(A.T)
+
+# =========================================================
+# PRACTICAL 1B : EIGENVALUES & EIGENVECTORS
+# =========================================================
+
+print("\n========== PRACTICAL 1B ==========\n")
+
+A = np.array([[4, 1],
+              [2, 3]])
+
+eigenvalues, eigenvectors = np.linalg.eig(A)
+
+print("Eigenvalues:")
+print(eigenvalues)
+
+print("\nEigenvectors:")
+print(eigenvectors)
+
+P = eigenvectors
+D = np.diag(eigenvalues)
+P_inv = np.linalg.inv(P)
+
+A_reconstructed = P @ D @ P_inv
+
+print("\nReconstructed Matrix:")
+print(np.round(A_reconstructed, 4))
+
+# =========================================================
+# PRACTICAL 1C : GAUSSIAN ELIMINATION
+# =========================================================
+
+print("\n========== PRACTICAL 1C ==========\n")
+
+def gaussian_elimination(A, b):
+    n = len(b)
+
+    M = np.hstack([A.astype(float), b.reshape(-1, 1).astype(float)])
+
+    for col in range(n):
+
+        max_row = np.argmax(abs(M[col:, col])) + col
+        M[[col, max_row]] = M[[max_row, col]]
+
+        for row in range(col + 1, n):
+            factor = M[row, col] / M[col, col]
+            M[row] -= factor * M[col]
+
+    x = np.zeros(n)
+
+    for i in range(n - 1, -1, -1):
+        x[i] = (M[i, -1] - np.dot(M[i, i + 1:n], x[i + 1:n])) / M[i, i]
+
+    return x
+
+A = np.array([[2, 1, -1],
+              [-3, -1, 2],
+              [-2, 1, 2]])
+
+b = np.array([8, -11, -3])
+
+x = gaussian_elimination(A, b)
+
+print("Solution:")
+print(x)
+
+# =========================================================
+# PRACTICAL 2A : BINOMIAL & NORMAL DISTRIBUTIONS
+# =========================================================
+
+print("\n========== PRACTICAL 2A ==========\n")
+
+# Binomial Distribution
+n = 10
+p = 0.5
+
+x_b = np.arange(0, n + 1)
+pmf = binom.pmf(x_b, n, p)
+
+plt.figure(figsize=(12, 5))
+
+plt.subplot(1, 2, 1)
+plt.bar(x_b, pmf)
+plt.title("Binomial Distribution")
+
+# Normal Distribution
+mu = 0
+sigma = 1
+
+x_n = np.linspace(-4, 4, 200)
+pdf = norm.pdf(x_n, mu, sigma)
+
+plt.subplot(1, 2, 2)
+plt.plot(x_n, pdf)
+plt.title("Normal Distribution")
+
+plt.tight_layout()
+plt.show()
+
+# =========================================================
+# PRACTICAL 2B : JOINT PMF
+# =========================================================
+
+print("\n========== PRACTICAL 2B ==========\n")
+
+joint_pmf = np.array([
+    [0.10, 0.08, 0.06],
+    [0.07, 0.15, 0.10],
+    [0.05, 0.12, 0.27]
+])
+
+print("Joint PMF:")
+print(joint_pmf)
+
+print("\nSum of Probabilities:")
+print(joint_pmf.sum())
+
+marginal_X = joint_pmf.sum(axis=1)
+marginal_Y = joint_pmf.sum(axis=0)
+
+print("\nMarginal PMF of X:")
+print(marginal_X)
+
+print("\nMarginal PMF of Y:")
+print(marginal_Y)
+
+plt.figure(figsize=(6, 5))
+plt.imshow(joint_pmf)
+plt.colorbar(label="Probability")
+plt.title("Joint PMF Heatmap")
+plt.show()
+
+# =========================================================
+# PRACTICAL 2C : CENTRAL LIMIT THEOREM
+# =========================================================
+
+print("\n========== PRACTICAL 2C ==========\n")
+
+np.random.seed(42)
+
+population = np.random.exponential(scale=2, size=100000)
+
+sample_sizes = [1, 5, 30, 100]
+
+plt.figure(figsize=(12, 8))
+
+for i, n in enumerate(sample_sizes):
+
+    means = []
+
+    for _ in range(1000):
+        sample = np.random.choice(population, n)
+        means.append(np.mean(sample))
+
+    plt.subplot(2, 2, i + 1)
+    plt.hist(means, bins=30)
+    plt.title(f"n = {n}")
+
+plt.tight_layout()
+plt.show()
+
+# =========================================================
+# PRACTICAL 2D : t & f DISTRIBUTIONS
+# =========================================================
+
+print("\n========== PRACTICAL 2D ==========\n")
+
+# t Distribution
+x = np.linspace(-5, 5, 100)
+y = t.pdf(x, df=10)
+
+plt.figure()
+plt.plot(x, y)
+plt.title("t Distribution")
+plt.show()
+
+# f Distribution
+x = np.linspace(0, 5, 100)
+y = f.pdf(x, dfn=5, dfd=10)
+
+plt.figure()
+plt.plot(x, y)
+plt.title("F Distribution")
+plt.show()
+
+# =========================================================
+# PRACTICAL 3A : Z-TEST
+# =========================================================
+
+print("\n========== PRACTICAL 3A ==========\n")
+
+mu_0 = 32.5
+x_bar = 31.4
+sigma = 1.6
+n = 40
+alpha = 0.01
+
+Z_calc = (x_bar - mu_0) / (sigma / np.sqrt(n))
+
+print("Z Calculated =", round(Z_calc, 4))
+
+Z_crit = stats.norm.ppf(1 - alpha / 2)
+
+print("Z Critical =", round(Z_crit, 4))
+
+if abs(Z_calc) > Z_crit:
+    print("Reject H0")
+else:
+    print("Fail to Reject H0")
+
+# =========================================================
+# PRACTICAL 4B : n-STEP TRANSITION PROBABILITY
+# =========================================================
+
+print("\n========== PRACTICAL 4B ==========\n")
+
+P = np.array([
+    [0.5, 0.5],
+    [0.75, 0.25]
+])
+
+def matrix_power(M, n):
+
+    result = np.eye(len(M))
+
+    for _ in range(n):
+        result = result @ M
+
+    return result
+
+P2 = matrix_power(P, 2)
+
+print("P^2 Matrix:")
+print(np.round(P2, 4))
+
+# =========================================================
+# PRACTICAL 5C : SIMPLE LINEAR REGRESSION
+# =========================================================
+
+print("\n========== PRACTICAL 5C ==========\n")
+
+data = load_diabetes()
+
+X = data.data[:, 2].reshape(-1, 1)
+Y = data.target
+
+model = LinearRegression()
+
+model.fit(X, Y)
+
+Y_pred = model.predict(X)
+
+print("Intercept =", model.intercept_)
+print("Coefficient =", model.coef_[0])
+
+print("R2 Score =", r2_score(Y, Y_pred))
+
+plt.figure(figsize=(8, 5))
+
+plt.scatter(X, Y)
+plt.plot(X, Y_pred)
+
+plt.title("Simple Linear Regression")
+
+plt.show()
+
+# =========================================================
+# PRACTICAL 6A : LAGRANGE INTERPOLATION
+# =========================================================
+
+print("\n========== PRACTICAL 6A ==========\n")
+
+def lagrange_interpolate(x_points, y_points, x):
+
+    n = len(x_points)
+
+    result = 0
+
+    for i in range(n):
+
+        term = y_points[i]
+
+        for j in range(n):
+
+            if j != i:
+                term *= (x - x_points[j]) / (x_points[i] - x_points[j])
+
+        result += term
+
+    return result
+
+x_pts = np.array([1, 3, 7, 13], dtype=float)
+y_pts = np.array([2, 5, 12, 20], dtype=float)
+
+x_est = 4
+
+y_est = lagrange_interpolate(x_pts, y_pts, x_est)
+
+print("Interpolated Value =", round(y_est, 4))
+
+x_range = np.linspace(1, 13, 300)
+
+y_range = [lagrange_interpolate(x_pts, y_pts, xi) for xi in x_range]
+
+plt.figure(figsize=(8, 5))
+
+plt.plot(x_range, y_range)
+plt.scatter(x_pts, y_pts)
+
+plt.title("Lagrange Interpolation")
+
+plt.show()
